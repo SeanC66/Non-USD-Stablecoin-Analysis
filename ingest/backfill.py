@@ -1,7 +1,13 @@
-"""One-off Ethereum backfill for newly seeded contracts.
+"""One-off backfill for newly seeded contracts or chains.
 
     python -m ingest.backfill --assets JPYC AUDD --start 2023-09-07 --end 2026-11-23 --dry-run
     python -m ingest.backfill --assets JPYC AUDD --start 2023-09-07 --end 2026-11-23 --max-gb 950
+    python -m ingest.backfill --chain avalanche --start 2026-01-01 --end 2026-12-01 --dry-run
+
+For Ethereum (the default chain) this renders
+backfill/ethereum_backfill_contracts.sql. For a log-based chain (#35) it runs
+ingest/sql/evm_logs_insert.sql over every seeded contract on the chain, or
+only --assets, and advances the chain's watermark when the window joins it.
 
 Renders backfill/ethereum_backfill_contracts.sql with literal timestamps so
 the estimate reflects partition pruning. --dry-run prints the estimate and
@@ -92,6 +98,7 @@ def run(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m ingest.backfill", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--chain", default="ethereum", help="ethereum, or a chain in ingest.evm_logs.CHAINS")
     parser.add_argument("--assets", nargs="*", default=[], help="asset symbols from seeds/token_contracts.csv")
     parser.add_argument("--contracts", nargs="*", default=[], help="extra Ethereum contract addresses")
     parser.add_argument("--start", required=True, type=parse_ts, help="inclusive, e.g. 2023-09-07")
@@ -102,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if args.chain != "ethereum":
+        return _main_evm(args)
     contracts = resolve_contracts(args.assets, args.contracts)
     if args.print_sql:
         print(render_sql(args.start, args.end))
@@ -109,6 +118,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     max_bytes = int(args.max_gb * 1e9) if args.max_gb else None
     summary = run(bqh.client(), contracts, args.start, args.end, max_bytes, args.dry_run)
+    print(summary)
+    return 0
+
+
+def _main_evm(args: argparse.Namespace) -> int:
+    from ingest import evm_logs
+
+    if args.contracts:
+        raise ValueError("--contracts is Ethereum only; seed the contract and pass --assets")
+    evm_logs.chain_source(args.chain)
+    if args.print_sql:
+        print(evm_logs.render_sql(args.chain, args.start, args.end))
+        print(f"-- @contracts = {evm_logs.chain_contracts(args.chain, args.assets)}")
+        return 0
+    if not args.dry_run and not args.max_gb:
+        raise ValueError("a real run needs --max-gb")
+    max_bytes = int(args.max_gb * 1e9) if args.max_gb else None
+    summary = evm_logs.run_window(
+        bqh.client(), args.chain, args.start, args.end, max_bytes, dry_run=args.dry_run, assets=args.assets or None
+    )
     print(summary)
     return 0
 

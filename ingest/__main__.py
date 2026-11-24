@@ -8,7 +8,7 @@ import sys
 
 from ingest import bq as bqh
 
-SOURCES = ["ethereum", "base", "boc", "defillama"]
+SOURCES = ["ethereum", "base", "boc", "defillama", "avalanche"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,6 +20,12 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=None,
         help="Cap on CDP SQL queries for Base this run (default: CDP_MAX_QUERIES_PER_RUN or 100)",
+    )
+    parser.add_argument(
+        "--evm-lookback-hours",
+        type=int,
+        default=None,
+        help="Overlap before the watermark for log-based chains such as avalanche (default 6)",
     )
     args = parser.parse_args(argv)
 
@@ -50,6 +56,11 @@ def main(argv: list[str] | None = None) -> int:
                 from ingest import defillama
 
                 defillama.run(client)
+            elif source == "avalanche":
+                from ingest import evm_logs
+
+                lookback = args.evm_lookback_hours
+                evm_logs.run(client, "avalanche", lookback_hours=evm_logs.DEFAULT_LOOKBACK_HOURS if lookback is None else lookback)
         except Exception:  # keep going so one broken source doesn't block the others
             logging.exception("%s failed", source)
             failed.append(source)

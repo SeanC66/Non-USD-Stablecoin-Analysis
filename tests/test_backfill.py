@@ -36,3 +36,19 @@ def test_resolves_assets_from_seed():
 def test_unknown_asset_fails_loudly():
     with pytest.raises(ValueError, match="NOPE"):
         resolve_contracts(["NOPE"], [])
+
+
+def test_chain_flag_renders_the_evm_template(capsys):
+    from ingest.backfill import main
+
+    assert main(["--chain", "avalanche", "--start", "2026-01-01", "--end", "2026-12-01", "--print-sql"]) == 0
+    out = capsys.readouterr().out
+    assert "goog_blockchain_avalanche_contract_chain_us.logs" in out
+    assert "TIMESTAMP '2026-01-01 00:00:00.000000+00'" in out
+
+
+def test_chain_real_run_needs_max_gb():
+    from ingest.backfill import main
+
+    with pytest.raises(ValueError, match="max-gb"):
+        main(["--chain", "avalanche", "--start", "2026-01-01", "--end", "2026-12-01"])
