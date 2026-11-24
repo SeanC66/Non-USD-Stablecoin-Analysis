@@ -11,3 +11,4 @@ sources:
       - name: base_token_transfers
       - name: boc_fx_daily
       - name: defillama_stablecoin_snapshots
+      - name: evm_token_transfers  # log-based EVM chains (ingest/evm_logs.py), one row per chain and event

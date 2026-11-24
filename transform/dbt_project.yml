@@ -10,6 +10,13 @@ test-paths: ["tests"]
 
 clean-targets: ["target", "dbt_packages"]
 
+vars:
+  # Chains whose loaded transfers don't yet reach back to every contract's
+  # deployment. assert_supply_never_negative skips them. Avalanche starts at
+  # 2026-01-01 in December 2026; remove it after the January backfill to
+  # 2023-02-28 (#35).
+  supply_history_incomplete_chains: ["avalanche"]
+
 # Datasets land under exact names (see macros/generate_schema_name.sql):
 #   raw      — written by ingest/, never by dbt
 #   seeds    — reference data (contract registry, asset list)
