@@ -53,4 +53,20 @@ CADD's change falls on its launch day, so it can't be read as the effect of laun
 
 - **Zero-value transfers:** these don't count toward active addresses, senders or receivers. Anyone can send one to any wallet, so they look like spam rather than usage, and 11.4% of EURC's addresses appear in nothing else. Spam using tiny non-zero amounts isn't caught.
 - **Before launch:** CADD's activity before its 2026-05-04 launch is flagged and left out of adoption figures.
-- **Ethereum and Base:** transfers are loaded for Ethereum, and for CADD, CADC, XSGD and AUDD on Base ([#10](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/10)). EURC on Base isn't loaded yet, and usage on other chains isn't counted, even where supply is. A wallet active on both chains counts once. Activity ends at the latest complete UTC day every chain has reached, so the day still being loaded is left out until the next run.
+- **Ethereum, Base and Avalanche:** transfers are loaded for Ethereum, for CADD, CADC, XSGD and AUDD on Base ([#10](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/10)), and for JPYC, EURC and XSGD on Avalanche ([#35](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/35)). EURC on Base isn't loaded yet, and usage on other chains isn't counted, even where supply is. A wallet active on more than one chain counts once. Activity ends at the latest complete UTC day every chain has reached, so the day still being loaded is left out until the next run.
+
+## Avalanche, and why not Polygon or Arbitrum
+
+Transfers on other chains come from Google's public blockchain datasets in BigQuery, which bill by the days scanned, not by the contracts read: filtering on a contract address doesn't reduce the cost ([#35](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/35)). Against the 1 TiB monthly free tier, dry runs in November 2026 gave:
+
+| Chain | One day | Daily load per month | Full history |
+|---|---:|---:|---:|
+| Avalanche | 0.93 GB | 28–56 GB | 1,538 GB |
+| Arbitrum | 5.36 GB | 161–320 GB | 4,887 GB |
+| Polygon | 27.4 GB | 823–1,650 GB | 30,687 GB |
+
+- **Avalanche** (JPYC, EURC, XSGD) is loaded. History from 2026-01-01 arrives in December 2026 and the rest, back to EURC's 2023-02-28 deployment, in January 2027. Until then Avalanche has no transfers before 2026, so cross-chain activity figures jump at 2026-01-01 and Avalanche is left out of the never-negative supply check.
+- **Polygon** is dropped: its daily load alone would use most or all of the free tier.
+- **Arbitrum** is dropped: its backfill would take more than five months of free tier for about 37,000 tokens (CADC and XSGD).
+
+Supply on all three chains is still counted through DefiLlama's all-chains figure. Polygon and Arbitrum transfers could be loaded at no BigQuery cost through a public RPC's `eth_getLogs`, filtered by contract, which is a possible follow-up.

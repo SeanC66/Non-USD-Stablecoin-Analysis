@@ -4,6 +4,7 @@
 |---|---|
 | `ethereum_backfill.sql` | The original one-time `CREATE TABLE ... AS` load of full history for the first set of contracts (~0.95 TiB). Historical; don't rerun it. |
 | `ethereum_backfill_contracts.sql` | Template for backfilling contracts that were seeded later. `python -m ingest.backfill` renders and runs it. |
+| `../ingest/sql/evm_logs_insert.sql` | Log-based chains (Avalanche). `python -m ingest.backfill --chain avalanche` runs it; see [Avalanche](#avalanche-35). |
 
 ## Why new contracts need a backfill
 
@@ -79,3 +80,78 @@ year costs more than the two years before it.
 | Date (UTC) | Assets | Window | Estimate (GB) | GB billed | Rows inserted | Job ID |
 |---|---|---|---:|---:|---:|---|
 | 2026-11-22 | JPYC, AUDD | 2023-09-07 → 2026-11-23 | 671.38 | 671.43 | 126,925 (AUDD 22,334; JPYC 104,591) | `0464c490-f678-4a3f-8851-f341885132b4` |
+
+## Avalanche (#35)
+
+Avalanche C-chain transfers come from the raw logs view
+`bigquery-public-data.goog_blockchain_avalanche_contract_chain_us.logs`, decoded in SQL by
+`ingest/sql/evm_logs_insert.sql` into `raw.evm_token_transfers` (one table for every log-based
+chain, with a `chain` column). The same template serves the backfill and the daily load
+(`python -m ingest avalanche`).
+
+The view is partitioned by day and clustering on `address` doesn't reduce the bill, so, as on
+Ethereum, cost depends on the date range only. The backfill always scans every seeded Avalanche
+contract (JPYC, EURC, XSGD) in one pass.
+
+The daily load starts from a per-chain watermark in `raw.ingest_watermarks`: the end of the last
+window scanned, not the newest transfer. A real backfill sets it when the chain has none, and
+moves it forward only when the window joins the range already scanned, so the January backfill
+of older history leaves it alone. The daily load refuses to run with no watermark, or with one
+more than 30 days old.
+
+Dry-run estimates (2026-11-23, 3 contracts):
+
+| Window | GB | TiB |
+|---|---:|---:|
+| 2026-01-01 → 2026-12-01 (December; data through 2026-11-23 so far) | 706.66 | 0.643 |
+| 2023-02-28 → 2026-01-01 (January) | 858.65 | 0.781 |
+| 2023-02-28 → 2025-01-01 (January, first half if split) | 338.89 | 0.308 |
+| 2025-01-01 → 2026-01-01 (January, second half if split) | 520.19 | 0.473 |
+| 2026-10-01 → 2026-11-01 (one month) | 16.26 | 0.015 |
+| 2026-11-21 (one day) | 0.89 | 0.001 |
+| 2026-11-21 05:17 → 2026-11-22 11:17 (a daily run: 6 h overlap) | 1.14 | 0.001 |
+
+A daily run is about 1.1 GB, or about 34 GB a month.
+
+### Schedule
+
+No Avalanche scans in November. The daily step in `.github/workflows/daily.yml` is off until
+the repository variable `AVALANCHE_DAILY` is `true`.
+
+**December 1 (UTC):**
+
+```bash
+# 1. Estimate the 2026 window (expect ~713 GB: 706.66 GB plus ~0.9 GB a day after 2026-11-23).
+python -m ingest.backfill --chain avalanche --start 2026-01-01 --end 2026-12-01 --dry-run
+
+# 2. Run it. Creates raw.evm_token_transfers and raw.ingest_watermarks, and sets the
+#    Avalanche watermark to 2026-12-01 00:00 UTC.
+python -m ingest.backfill --chain avalanche --start 2026-01-01 --end 2026-12-01 --max-gb 760
+
+# 3. Estimate the first daily run (expect ~1-1.5 GB).
+python -m ingest.evm_logs --chain avalanche --dry-run
+
+# 4. Switch on the daily load (picked up by the 11:17 UTC schedule).
+gh variable set AVALANCHE_DAILY --body true
+```
+
+Until the January backfill, Avalanche history starts at 2026-01-01, so
+`assert_supply_never_negative` skips it (`supply_history_incomplete_chains` in
+`transform/dbt_project.yml`), and cross-chain activity has no Avalanche transfers before 2026.
+
+**January (on or after January 1):**
+
+```bash
+python -m ingest.backfill --chain avalanche --start 2023-02-28 --end 2026-01-01 --dry-run   # ~859 GB
+python -m ingest.backfill --chain avalanche --start 2023-02-28 --end 2026-01-01 --max-gb 900
+```
+
+If January is tight, run `--end 2025-01-01` (~339 GB) in January and
+`--start 2025-01-01 --end 2026-01-01` (~520 GB) in February. Once 2023-02-28 → 2026-01-01 is
+loaded, remove `avalanche` from `supply_history_incomplete_chains` and close #35.
+
+To pause the daily load (for example if a month's quota runs short), delete the variable:
+`gh variable delete AVALANCHE_DAILY`. The daily run is capped at 5 GB, so it catches up a pause
+of about four days by itself. For a longer one, backfill from the watermark (see
+`raw.ingest_watermarks`) to the current day with `python -m ingest.backfill --chain avalanche`;
+the window joins the watermark, so it moves forward.
