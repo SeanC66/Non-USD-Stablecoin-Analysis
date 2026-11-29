@@ -6,12 +6,14 @@
 
 ## What I found
 
-Not much, so far, but the newest coin is already the most used and this isn't much of a surprise given that regulations are still being ironed out. I started this project about 2 weeks before Wealthsimple announced their support of CADD in their new product launch presentation and I'll certainly be updating in the future to observe uptake in their user base. Figures are as of 2026-11-07, and weekly figures are for the week of 2026-10-26.
+Not much, so far, but that's starting to change. The newest coin is already the most used, which isn't much of a surprise given that regulations are still being ironed out. I started this project about 2 weeks before Wealthsimple announced their support of CADD in their new product launch presentation. Their rollout began the week of 2026-11-16, and it already shows up in the data below. Figures are as of 2026-11-28, and weekly figures are for the week of 2026-11-16, counting transfers on Ethereum and Base.
 
-1. **CADD leads on usage despite being the newest.** It launched on 2026-05-04 and had 66 active addresses on Ethereum in the week, against 14 for CADC and 4 for QCAD. It's still early: five wallets hold 85.5% of its Ethereum balance.
-2. **Supply isn't usage.** QCAD has about $2.5M CAD in circulation, nearly all on Ethereum, but it moved just 5 times in the week.
-3. **The Canadian market is tiny next to its peers.** CADD, QCAD and CADC total about $8.0M CAD, roughly 1% of EURC's $727M. EURC had 6,046 active addresses in the same week.
-4. **Base is where much of the supply now sits.** It holds half of CADD and 59% of CADC. The figures above use Ethereum transfers alone, so they understate usage of both; Base transfers are now loaded too ([#10](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/10)).
+1. **CADD is now the largest Canadian stablecoin, and it's growing fast.** Its supply went from about $3.2M CAD on 2026-11-07 to $14.3M on 2026-11-28, overtaking QCAD ($2.3M) and CADC ($2.1M). The growth began on 2026-11-17, the week Wealthsimple's rollout started, and nearly all of it was minted on Base, which now holds 87% of CADD.
+2. **CADD also leads on usage, but in a few hands.** It had 223 active addresses in the week, against 131 for CADC and 7 for QCAD, and moved about $7.7M CAD across 7,307 transfers, up from $0.5M in the week of 2026-10-26. Five wallets hold 95.8% of all CADD, and one holds 63.5%. If those are custodial wallets holding balances for many customers, on-chain address counts would understate how many people actually hold it.
+3. **Supply isn't usage.** QCAD has about $2.3M CAD in circulation, nearly all on Ethereum, but it moved just 26 times in the week.
+4. **The Canadian market is still tiny next to its peers.** CADD, QCAD and CADC total about $18.7M CAD, roughly 2.6% of EURC's $715M (up from about 1% on 2026-11-07). EURC had 5,222 active addresses in the same week.
+
+Transfers on Avalanche (JPYC, EURC and XSGD) start loading in December 2026 ([#35](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/35)). Polygon and Arbitrum transfers aren't loaded, but supply on every chain is counted through DefiLlama.
 
 ## How it works
 
