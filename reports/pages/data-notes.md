@@ -1,9 +1,17 @@
 ---
 title: Data notes
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 Things we found in the data and how each one is handled.
+
+```sql coverage_today
+select asset_symbol, coverage_share, covered_chains
+from marts.asset_chain_coverage
+where supply_date = (select max(supply_date) from marts.asset_chain_coverage)
+    and asset_symbol in (select asset_symbol from marts.assets where on_dashboard)
+order by coverage_share desc
+```
 
 ```sql qcad_off_ethereum
 select sum(supply_native) as supply_native
@@ -12,6 +20,30 @@ where asset_symbol = 'QCAD'
     and chain != 'Ethereum'
     and supply_date = (select max(supply_date) from marts.daily_chain_supply)
 ```
+
+## Coverage
+
+Activity figures only count chains where we load transfers, but every coin's supply is spread across more chains than that. This table shows how much of each coin's supply sits on the chains we load. A chain counts from the first day we have a transfer for the coin there.
+
+<DataTable data={coverage_today}>
+    <Column id=asset_symbol title="Asset"/>
+    <Column id=coverage_share title="Supply on chains we load" fmt="0%"/>
+    <Column id=covered_chains title="Chains"/>
+</DataTable>
+
+BRZ and QCAD_LEGACY aren't listed: DefiLlama doesn't track them, so we only know their Ethereum supply.
+
+## JPYC
+
+**Which token:** JPYC issued a prepaid token before it became an electronic payment instrument under Japan's Payment Services Act. Only the new e-money contract, launched on 2025-10-27, is tracked. The older prepaid token is a different instrument and is left out.
+
+**Treasury wallets:** most minted JPYC sits in two pre-minted issuer treasury wallets (`0x8549e822…def3` and `0xb808af91…e5c1`). That inventory isn't in anyone's hands, so our on-chain figure leaves those wallets out, the same way DefiLlama does ([#11](https://github.com/SeanC66/Non-USD-Stablecoin-Analysis/issues/11)).
+
+**DefiLlama's 2026-07-22 break:** DefiLlama only began subtracting the treasury wallets on 2026-07-22. Before then, its figure counted them as circulating: ¥5.3B on 2026-07-21 against ¥2.5B the next day. Supply charts start JPYC on 2026-07-22 so the change doesn't look like a crash. Our transfers can't fill the gap, because most JPYC sits on Polygon and Kaia, which we don't load.
+
+## AUDD's Stellar gap
+
+AUDD launched on Stellar on 2022-11-01, and Stellar still holds a large share of its supply. We only load Ethereum and Base transfers for AUDD, so its activity figures are a partial view ([Coverage](#coverage) shows how partial). Its supply covers every chain through DefiLlama.
 
 ## BRZ's legacy 150M
 
@@ -35,7 +67,7 @@ The Bank of Canada stopped publishing the rouble rate after 2026-04-30. The last
 
 ## Jumps when a data source changes
 
-Headline supply uses DefiLlama's all-chains figure when one exists, and our Ethereum figure before that. The first all-chains day can look like sudden growth, so these charts start each coin at that day. QCAD is the exception, because its switch moved supply by only 0.1%.
+Headline supply uses DefiLlama's all-chains figure when one exists, and our Ethereum figure before that. The first all-chains day can look like sudden growth, so these charts start each coin at that day. QCAD is the exception, because its switch moved supply by only 0.1%. Any switch within 1% is treated the same way, and JPYC also starts at 2026-07-22 ([JPYC](#jpyc)). The rule lives in `mart_daily_supply.in_comparable_series`, so new coins follow it without page edits.
 
 DefiLlama doesn't track XSGD on Base, so that chain comes from our own Base mints and burns instead, from its first mint on 2025-09-18, and is added to DefiLlama's other chains. It isn't a change of source: Base supply builds up from zero, so it creates no jump.
 
@@ -46,6 +78,8 @@ DefiLlama doesn't track XSGD on Base, so that chain comes from our own Base mint
 | CADC | 2023-12-08 | +21.4% |
 | EURC | 2022-06-30 | -44.6% |
 | QCAD | 2026-07-11 | +0.1% |
+| AUDD | 2024-03-06 | +2,153.7% |
+| JPYC | 2026-02-28 | +1,277.8% (includes treasury wallets) |
 
 CADD's change falls on its launch day, so it can't be read as the effect of launching.
 
