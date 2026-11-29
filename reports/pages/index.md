@@ -5,21 +5,30 @@ sidebar_position: 1
 
 Are Canadian stablecoins actually being used? This page looks at how much of each exists and where it sits. See [Activity](/activity) for usage.
 
+```sql canadian_assets
+-- Pages choose assets by cohort in seeds/assets.csv, so a new Canadian coin
+-- appears here without editing this page.
+select asset_symbol
+from marts.assets
+where cohort = 'canadian'
+    and on_dashboard
+```
+
 ```sql latest_supply
 select asset_symbol, supply_cad
 from marts.daily_supply
-where asset_symbol in ('CADD', 'QCAD', 'CADC')
+where asset_symbol in (select asset_symbol from ${canadian_assets})
     and supply_date = (select max(supply_date) from marts.daily_supply)
 order by supply_cad desc
 ```
 
 ```sql supply_over_time
--- All-chains figures only, so a change of source doesn't look like growth.
--- QCAD keeps its earlier Ethereum figures: its switch moved supply by 0.1%.
+-- in_comparable_series leaves out days on the far side of a change of source,
+-- so the switch doesn't look like growth (see Data notes).
 select supply_date, asset_symbol, supply_cad
 from marts.daily_supply
-where asset_symbol in ('CADD', 'QCAD', 'CADC')
-    and (supply_source = 'defillama_all_chains' or asset_symbol = 'QCAD')
+where asset_symbol in (select asset_symbol from ${canadian_assets})
+    and in_comparable_series
 order by supply_date
 ```
 
@@ -40,7 +49,7 @@ order by supply_date, chain
 ```sql latest_by_chain
 select asset_symbol, chain, supply_cad
 from marts.daily_chain_supply
-where asset_symbol in ('CADD', 'QCAD', 'CADC')
+where asset_symbol in (select asset_symbol from ${canadian_assets})
     and supply_cad > 0
     and supply_date = (select max(supply_date) from marts.daily_chain_supply)
 order by asset_symbol, supply_cad desc

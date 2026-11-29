@@ -3,15 +3,24 @@ title: Versus non-USD peers
 sidebar_position: 2
 ---
 
-How the Canadian coins compare with EURC, XSGD and BRZ. A7A5 is left out: it's a sanctions case study, not a peer.
+How the Canadian coins compare with the other non-USD stablecoins we track. A7A5 is left out: it's a sanctions case study, not a peer.
+
+```sql peer_assets
+-- Canadian coins and non-USD benchmarks from seeds/assets.csv, so a new
+-- benchmark appears here without editing this page.
+select asset_symbol
+from marts.assets
+where cohort in ('canadian', 'benchmark')
+    and on_dashboard
+```
 
 ```sql peer_supply
--- All-chains figures only, so a change of source doesn't look like growth.
--- QCAD's switch moved supply by 0.1%, and BRZ only has Ethereum figures.
+-- in_comparable_series leaves out days on the far side of a change of source
+-- or method, so it doesn't look like growth (see Data notes).
 select supply_date, asset_symbol, supply_cad
 from marts.daily_supply
-where asset_symbol in ('CADD', 'QCAD', 'CADC', 'EURC', 'XSGD', 'BRZ')
-    and (supply_source = 'defillama_all_chains' or asset_symbol in ('QCAD', 'BRZ'))
+where asset_symbol in (select asset_symbol from ${peer_assets})
+    and in_comparable_series
     and supply_cad > 0
 order by supply_date
 ```
@@ -20,7 +29,7 @@ order by supply_date
 -- Log axes can't show zero, so quiet weeks appear as gaps.
 select activity_week, asset_symbol, active_addresses
 from marts.weekly_activity
-where asset_symbol in ('CADD', 'QCAD', 'CADC', 'EURC', 'XSGD', 'BRZ')
+where asset_symbol in (select asset_symbol from ${peer_assets})
     and days_in_week = 7
     and not is_pre_launch
     and active_addresses > 0
@@ -38,6 +47,7 @@ select
     s.asset_symbol as asset,
     s.cohort,
     s.supply_cad,
+    c.coverage_share,
     w.active_addresses,
     w.transfers
 from marts.daily_supply as s
@@ -45,7 +55,10 @@ inner join marts.weekly_activity as w
     on s.asset_symbol = w.asset_symbol
 inner join last_full_week as lfw
     on w.activity_week = lfw.activity_week
-where s.asset_symbol in ('CADD', 'QCAD', 'CADC', 'EURC', 'XSGD', 'BRZ')
+left join marts.asset_chain_coverage as c
+    on s.asset_symbol = c.asset_symbol
+    and s.supply_date = c.supply_date
+where s.asset_symbol in (select asset_symbol from ${peer_assets})
     and s.supply_date = (select max(supply_date) from marts.daily_supply)
 order by s.supply_cad desc
 ```
@@ -56,11 +69,12 @@ order by s.supply_cad desc
     <Column id=asset/>
     <Column id=cohort/>
     <Column id=supply_cad title="Supply (CAD)" fmt="#,##0"/>
+    <Column id=coverage_share title="Supply on chains we load" fmt="0%"/>
     <Column id=active_addresses title="Active addresses, last full week" fmt="#,##0"/>
     <Column id=transfers title="Transfers, last full week" fmt="#,##0"/>
 </DataTable>
 
-Supply covers all chains, except BRZ, which is Ethereum only. Activity covers Ethereum, plus Base for CADD, CADC, XSGD and AUDD (not EURC yet), so it understates coins with more of their use elsewhere.
+Supply covers all chains, except BRZ, which is Ethereum only (DefiLlama doesn't list it, so its coverage is blank). Activity only counts the chains we load transfers for. "Supply on chains we load" is the share of each coin those chains hold, so a low share means the activity figures understate the coin. See [Data notes](/data-notes#coverage).
 
 ## Supply
 
@@ -85,5 +99,5 @@ The scale is logarithmic because EURC is hundreds of times larger than the Canad
     series=asset_symbol
     yLog={true}
     yFmt="#,##0"
-    title="Weekly active addresses on Ethereum (log scale)"
+    title="Weekly active addresses on chains we load (log scale)"
 />
