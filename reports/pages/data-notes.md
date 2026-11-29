@@ -65,7 +65,7 @@ Transfers on other chains come from Google's public blockchain datasets in BigQu
 | Arbitrum | 5.36 GB | 161–320 GB | 4,887 GB |
 | Polygon | 27.4 GB | 823–1,650 GB | 30,687 GB |
 
-- **Avalanche** (JPYC, EURC, XSGD) is loaded. History from 2026-01-01 arrives in December 2026 and the rest, back to EURC's 2023-02-28 deployment, in January 2027. Until then Avalanche has no transfers before 2026, so cross-chain activity figures jump at 2026-01-01 and Avalanche is left out of the never-negative supply check.
+- **Avalanche** (JPYC, EURC, XSGD) is loaded. History from 2026-01-01 arrives in December 2026, and from JPYC's 2025-10-27 launch in January 2027. Older Avalanche history for EURC and XSGD isn't loaded (about 859 GB, and not needed for the launch comparison), so cross-chain activity figures for those two step up where Avalanche coverage starts, and Avalanche is left out of the never-negative supply check.
 - **Polygon** is dropped: its daily load alone would use most or all of the free tier.
 - **Arbitrum** is dropped: its backfill would take more than five months of free tier for about 37,000 tokens (CADC and XSGD).
 
