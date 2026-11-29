@@ -1,11 +1,11 @@
-asset_symbol,asset_name,peg_currency,issuer,cohort,public_launch_date,is_sanctioned,supply_method,notes
-CADD,CAD Digital,CAD,Tetra Trust Company,canadian,2026-05-04,false,transfers,Approved by Alberta Treasury Board and Finance; on-chain activity from 2026-02-26 is pre-launch
-QCAD,QCAD (prospectus),CAD,QCAD Digital Trust (serviced by Stablecorp),canadian,2025-11-20,false,transfers,Final prospectus dated 2025-11-20; trust-based reserve structure
-QCAD_LEGACY,QCAD (pre-prospectus),CAD,Stablecorp Digital Currencies Inc,canadian,,false,transfers,Issued before the prospectus; excluded from the trust and backed by a separate custodial account
-CADC,CADC,CAD,LOON,canadian,,false,transfers,
-EURC,EURC,EUR,Circle Internet Financial Europe SAS,benchmark,,false,transfers,
-XSGD,XSGD,SGD,StraitsX,benchmark,,false,transfers,
-BRZ,BRZ,BRL,Transfero,benchmark,,false,transfers,
-JPYC,JPY Coin,JPY,JPYC Inc,benchmark,2025-10-27,false,transfers,Electronic payment instrument under Japan's Payment Services Act; tracks only the e-money contract and not the older prepaid JPYC; most minted supply sits in two issuer treasury wallets so totalSupply overstates circulation (see #11)
-AUDD,AUDD,AUD,AUDC Pty Ltd (majority owned by Novatti Group),benchmark,2022-11-01,false,transfers,Launched on Stellar on 2022-11-01 per Novatti; Stellar is the largest chain and is not ingested so Ethereum and Base are a partial view
-A7A5,A7A5,RUB,Old Vector LLC,case_study,,true,external,Sanctioned by the US UK and EU; mainly circulates on Tron so Ethereum is a partial view; supply changes outside standard events so use DefiLlama (see #17)
+asset_symbol,asset_name,peg_currency,issuer,cohort,public_launch_date,is_sanctioned,supply_method,notes,on_dashboard,comparable_supply_from,in_launch_comparison
+CADD,CAD Digital,CAD,Tetra Trust Company,canadian,2026-05-04,false,transfers,Approved by Alberta Treasury Board and Finance; on-chain activity from 2026-02-26 is pre-launch,true,,true
+QCAD,QCAD (prospectus),CAD,QCAD Digital Trust (serviced by Stablecorp),canadian,2025-11-20,false,transfers,Final prospectus dated 2025-11-20; trust-based reserve structure,true,,true
+QCAD_LEGACY,QCAD (pre-prospectus),CAD,Stablecorp Digital Currencies Inc,canadian,,false,transfers,Issued before the prospectus; excluded from the trust and backed by a separate custodial account,false,,false
+CADC,CADC,CAD,LOON,canadian,,false,transfers,,true,,false
+EURC,EURC,EUR,Circle Internet Financial Europe SAS,benchmark,,false,transfers,,true,,false
+XSGD,XSGD,SGD,StraitsX,benchmark,,false,transfers,,true,,false
+BRZ,BRZ,BRL,Transfero,benchmark,,false,transfers,,true,,false
+JPYC,JPY Coin,JPY,JPYC Inc,benchmark,2025-10-27,false,transfers,Electronic payment instrument under Japan's Payment Services Act; tracks only the e-money contract and not the older prepaid JPYC; most minted supply sits in two issuer treasury wallets so totalSupply overstates circulation (see #11),true,2026-07-22,true
+AUDD,AUDD,AUD,AUDC Pty Ltd (majority owned by Novatti Group),benchmark,2022-11-01,false,transfers,Launched on Stellar on 2022-11-01 per Novatti; Stellar is the largest chain and is not ingested so Ethereum and Base are a partial view,true,,false
+A7A5,A7A5,RUB,Old Vector LLC,case_study,,true,external,Sanctioned by the US UK and EU; mainly circulates on Tron so Ethereum is a partial view; supply changes outside standard events so use DefiLlama (see #17),true,,false

@@ -9,6 +9,9 @@ seeds:
       column_types:
         public_launch_date: date
         is_sanctioned: boolean
+        on_dashboard: boolean
+        comparable_supply_from: date
+        in_launch_comparison: boolean
     columns:
       - name: asset_symbol
         data_tests: [unique, not_null]
@@ -31,6 +34,19 @@ seeds:
           - accepted_values:
               arguments:
                 values: [transfers, external]
+      - name: on_dashboard
+        description: Whether the dashboard lists the asset. Pages choose assets by cohort and this flag, never by symbol, so a new row appears without page edits. QCAD_LEGACY is false.
+        data_tests: [not_null]
+      - name: comparable_supply_from
+        description: >
+          First day the asset's headline supply is consistent with later days,
+          when a source changed how it counts. mart_daily_supply's
+          in_comparable_series is false before it. JPYC is 2026-07-22, when
+          DefiLlama began subtracting the issuer's treasury wallets (#11).
+          Blank means no such break.
+      - name: in_launch_comparison
+        description: Whether the asset is on the growth-since-launch page. Needs public_launch_date. CADD, QCAD and JPYC, the newly regulated issuers (#36).
+        data_tests: [not_null]
 
   - name: supply_excluded_holders
     description: >

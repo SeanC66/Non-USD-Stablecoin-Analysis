@@ -64,7 +64,8 @@ asset_days as (
         a.asset_symbol,
         a.cohort,
         a.peg_currency,
-        a.supply_method
+        a.supply_method,
+        a.comparable_supply_from
     from calendar as c
     inner join first_appearance as fa
         on c.supply_date >= fa.first_date
@@ -220,6 +221,50 @@ with_headline as (
             'ethereum_onchain'
         ) as supply_source
     from daily_figures
+),
+
+-- Whether a row belongs in a time series, so charts don't show a change of
+-- source or method as growth. A switch to DefiLlama counts as continuous when
+-- the first all-chains day is within the threshold of our Ethereum figure the
+-- day before (QCAD, almost all on Ethereum); otherwise only the all-chains
+-- rows are in the series. Assets DefiLlama never lists (BRZ, QCAD_LEGACY) keep
+-- their Ethereum series. comparable_supply_from in the assets seed cuts off
+-- earlier days for a known break inside a source (JPYC, #11).
+first_all_chains_dates as (
+    select asset_symbol, min(supply_date) as first_date
+    from with_headline
+    where supply_source = 'defillama_all_chains'
+    group by asset_symbol
+),
+
+source_switches as (
+    select
+        fac.asset_symbol,
+        safe_divide(
+            abs(cur.supply_native - prev.eth_supply_onchain),
+            cur.supply_native
+        ) as switch_jump
+    from first_all_chains_dates as fac
+    inner join with_headline as cur
+        on fac.asset_symbol = cur.asset_symbol
+        and fac.first_date = cur.supply_date
+    left join with_headline as prev
+        on fac.asset_symbol = prev.asset_symbol
+        and date_sub(fac.first_date, interval 1 day) = prev.supply_date
+),
+
+with_series_flag as (
+    select
+        wh.*,
+        (wh.comparable_supply_from is null or wh.supply_date >= wh.comparable_supply_from)
+        and (
+            wh.supply_source = 'defillama_all_chains'
+            or ss.asset_symbol is null
+            or coalesce(ss.switch_jump, 1) <= {{ var('continuous_switch_max_jump') }}
+        ) as in_comparable_series
+    from with_headline as wh
+    left join source_switches as ss
+        on wh.asset_symbol = ss.asset_symbol
 )
 
 select
@@ -236,5 +281,6 @@ select
     supply_source,
     cad_per_unit,
     fx_is_stale,
-    supply_native * cad_per_unit as supply_cad
-from with_headline
+    supply_native * cad_per_unit as supply_cad,
+    in_comparable_series
+from with_series_flag
