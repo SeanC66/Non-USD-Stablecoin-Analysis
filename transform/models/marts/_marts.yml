@@ -1,6 +1,33 @@
 version: 2
 
 models:
+  - name: mart_asset_chain_coverage
+    description: >
+      One row per asset per day with a DefiLlama all-chains total: the share of
+      supply on chains where we load transfers. A chain counts from the first
+      day we have a transfer for the asset there. Activity marts only see
+      those chains, so this is how much of the coin their figures describe.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [supply_date, asset_symbol]
+    columns:
+      - name: total_supply_native
+        description: mart_daily_supply's supply_native on all-chains days.
+        data_tests: [not_null]
+      - name: covered_supply_native
+        description: Supply on chains with loaded transfers, from mart_daily_chain_supply. Zero when none.
+        data_tests: [not_null]
+      - name: coverage_share
+        description: covered_supply_native over total_supply_native. Null when total supply is zero.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.000001
+      - name: covered_chains
+        description: Comma-separated chains counted as covered that day, such as "Base, Ethereum". Null when none.
+
   - name: mart_daily_supply
     description: >
       One row per asset per day from the asset's first appearance through
@@ -45,6 +72,15 @@ models:
         description: True when the rate is more than 7 days old. Applies to RUB from 2026-05-08, so treat A7A5's supply_cad with caution.
         data_tests:
           - not_null
+      - name: in_comparable_series
+        description: >
+          Whether the row belongs in a supply time series. False for rows on the
+          wrong side of a change of source or method, which would show as
+          growth: Ethereum-only days before a switch to DefiLlama that moved
+          supply by more than var continuous_switch_max_jump (1%), and days
+          before the asset's comparable_supply_from seed date (JPYC before
+          2026-07-22). Charts of supply over time filter on it.
+        data_tests: [not_null]
       - name: supply_cad
         description: supply_native in Canadian dollars.
         data_tests:

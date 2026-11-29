@@ -16,6 +16,10 @@ vars:
   # starts at 2025-10-27 (JPYC's launch) by design, after EURC's and XSGD's
   # deployments, so it stays listed (#35).
   supply_history_incomplete_chains: ["avalanche"]
+  # mart_daily_supply.in_comparable_series: the largest change, as a share of
+  # the first all-chains figure, at which a switch from our Ethereum figure to
+  # DefiLlama still counts as one continuous series. QCAD's was 0.1%.
+  continuous_switch_max_jump: 0.01
 
 # Datasets land under exact names (see macros/generate_schema_name.sql):
 #   raw      — written by ingest/, never by dbt
