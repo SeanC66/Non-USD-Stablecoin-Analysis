@@ -4,6 +4,12 @@
 -- Only contracts that count toward supply are checked. The A7A5 test deployment
 -- 0xa4af… burned 848,117.73 more than it minted (likely yield credited without
 -- mint events), which is outside supply and not a pipeline error.
+--
+-- Chains listed in the supply_history_incomplete_chains var (dbt_project.yml)
+-- are skipped: their history doesn't reach back to deployment yet, so burns of
+-- tokens minted before the loaded range would fail here without any error.
+
+{%- set incomplete_chains = var('supply_history_incomplete_chains', []) %}
 
 with daily as (
     select
@@ -18,6 +24,9 @@ with daily as (
     from {{ ref('int_token_transfers') }}
         where transfer_type in ('mint', 'burn')
         and counts_toward_supply = true
+        {%- if incomplete_chains %}
+        and chain not in ('{{ incomplete_chains | join("', '") }}')
+        {%- endif %}
     group by chain, contract_address, asset_symbol, block_date
 ),
 

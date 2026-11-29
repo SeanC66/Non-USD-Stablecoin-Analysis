@@ -52,6 +52,16 @@ jobs:
       - name: Ingest
         run: python -m ingest ${{ github.event.inputs.sources || 'ethereum base boc defillama' }}
 
+      # Avalanche (#35) bills ~1.1 GB of free-tier quota per run, so it is off
+      # until the repository variable AVALANCHE_DAILY is "true". Set it only
+      # after the December backfill (backfill/README.md):
+      #   gh variable set AVALANCHE_DAILY --body true
+      # Delete the variable to pause it. Even if set early, the loader refuses
+      # before scanning anything while the chain has no watermark.
+      - name: Ingest Avalanche
+        if: ${{ !cancelled() && github.event_name == 'schedule' && vars.AVALANCHE_DAILY == 'true' }}
+        run: python -m ingest avalanche
+
       # Loads seeds, builds every model and runs every test against fresh data.
       # A broken model or a failing data test turns the daily run red.
       - name: Build and test dbt project
