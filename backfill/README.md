@@ -96,7 +96,7 @@ contract (JPYC, EURC, XSGD) in one pass.
 The daily load starts from a per-chain watermark in `raw.ingest_watermarks`: the end of the last
 window scanned, not the newest transfer. A real backfill sets it when the chain has none, and
 moves it forward only when the window joins the range already scanned, so the January backfill
-of older history leaves it alone. The daily load refuses to run with no watermark, or with one
+of 2025 history leaves it alone. The daily load refuses to run with no watermark, or with one
 more than 30 days old.
 
 Dry-run estimates (2026-11-23, 3 contracts):
@@ -104,9 +104,8 @@ Dry-run estimates (2026-11-23, 3 contracts):
 | Window | GB | TiB |
 |---|---:|---:|
 | 2026-01-01 → 2026-12-01 (December; data through 2026-11-23 so far) | 706.66 | 0.643 |
-| 2023-02-28 → 2026-01-01 (January) | 858.65 | 0.781 |
-| 2023-02-28 → 2025-01-01 (January, first half if split) | 338.89 | 0.308 |
-| 2025-01-01 → 2026-01-01 (January, second half if split) | 520.19 | 0.473 |
+| 2025-10-27 → 2026-01-01 (January: JPYC launch onward; dry run 2026-11-28) | 114.91 | 0.105 |
+| 2023-02-28 → 2026-01-01 (full history; not planned) | 858.65 | 0.781 |
 | 2026-10-01 → 2026-11-01 (one month) | 16.26 | 0.015 |
 | 2026-11-21 (one day) | 0.89 | 0.001 |
 | 2026-11-21 05:17 → 2026-11-22 11:17 (a daily run: 6 h overlap) | 1.14 | 0.001 |
@@ -135,20 +134,22 @@ python -m ingest.evm_logs --chain avalanche --dry-run
 gh variable set AVALANCHE_DAILY --body true
 ```
 
-Until the January backfill, Avalanche history starts at 2026-01-01, so
-`assert_supply_never_negative` skips it (`supply_history_incomplete_chains` in
-`transform/dbt_project.yml`), and cross-chain activity has no Avalanche transfers before 2026.
-
-**January (on or after January 1):**
+**January (on or after January 1):** load from JPYC's public launch on 2025-10-27, so JPYC's
+early adoption on Avalanche is complete for the growth-since-launch comparison (#36). The scan
+covers all three contracts, so EURC and XSGD get the same window at no extra cost.
 
 ```bash
-python -m ingest.backfill --chain avalanche --start 2023-02-28 --end 2026-01-01 --dry-run   # ~859 GB
-python -m ingest.backfill --chain avalanche --start 2023-02-28 --end 2026-01-01 --max-gb 900
+python -m ingest.backfill --chain avalanche --start 2025-10-27 --end 2026-01-01 --dry-run   # ~115 GB
+python -m ingest.backfill --chain avalanche --start 2025-10-27 --end 2026-01-01 --max-gb 130
 ```
 
-If January is tight, run `--end 2025-01-01` (~339 GB) in January and
-`--start 2025-01-01 --end 2026-01-01` (~520 GB) in February. Once 2023-02-28 → 2026-01-01 is
-loaded, remove `avalanche` from `supply_history_incomplete_chains` and close #35.
+Then close #35. Earlier history (EURC from its 2023-02-28 deployment, XSGD from 2024-05-03,
+JPYC's pre-launch test transfers from 2025-06-03) isn't loaded: the full window would cost
+about 859 GB, and those coins' early Avalanche usage isn't part of the launch comparison.
+Because of that gap, `assert_supply_never_negative` keeps skipping Avalanche
+(`supply_history_incomplete_chains` in `transform/dbt_project.yml`); Avalanche supply comes
+from DefiLlama, not from these transfers. Cross-chain activity has no Avalanche transfers
+before 2025-10-27 (before 2026-01-01 until the January run).
 
 To pause the daily load (for example if a month's quota runs short), delete the variable:
 `gh variable delete AVALANCHE_DAILY`. The daily run is capped at 5 GB, so it catches up a pause

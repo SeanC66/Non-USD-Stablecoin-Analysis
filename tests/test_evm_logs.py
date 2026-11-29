@@ -105,7 +105,7 @@ def test_contiguous_window_advances_watermark():
 
 
 def test_older_backfill_never_moves_watermark_back():
-    # The January backfill (2023-02-28 -> 2026-01-01) runs after the daily load.
+    # The January backfill (2025-10-27 -> 2026-01-01) runs after the daily load.
     assert next_watermark(NOW, datetime(2023, 2, 28, tzinfo=timezone.utc), START) is None
 
 
